@@ -519,6 +519,13 @@ trabajo, es ruido. Ahí se cambia de camino y se entrega el resultado por otra
 vía. **Decirle que recorte el video no es una solución**, es pedirle que cambie
 su contenido para acomodar mi bug.
 
+**El largo del video lo decide ella, y no se vuelve a preguntar.** Le ofrecí
+partir un vlog de 1:25 porque Instagram corta las historias al minuto, y después
+le volví a ofrecer recortar uno de 1:01 por el mismo motivo. La segunda vez me
+respondió: *"NO LO CORTES, POR ALGO TE LO MANDÉ ASÍ, DEJALO DE ESA DURACIÓN"*.
+El límite de la plataforma se menciona **una vez, como dato**, y si ella no pide
+nada se monta completo y no se insiste.
+
 **La plantilla de video vive en el generador**, en el cuarto formato. Mia sube el
 MP4 y cambia la pastilla morada y el titular; el logo y la animación no se tocan.
 El código de referencia sigue siendo `historia-video.html`, de donde salieron las

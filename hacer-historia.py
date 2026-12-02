@@ -162,7 +162,10 @@ def main():
             cmd += ["-loop", "1", "-t", "%.3f" % (dur + 1), "-i", c[capa]]
         cmd += ["-filter_complex", filtro, "-map", "[out]"]
         if hay_audio and not a.sin_audio:
-            cmd += ["-map", "0:a", "-c:a", "aac", "-b:a", "192k", "-ar", "48000"]
+            # 0:a:0 y no 0:a: los .MOV del iPhone traen además una pista de audio
+            # espacial de 4 canales con códec desconocido, y mapear todas mete esa
+            # segunda pista en el archivo final.
+            cmd += ["-map", "0:a:0", "-c:a", "aac", "-b:a", "192k", "-ar", "48000"]
         else:
             cmd += ["-an"]
         cmd += ["-c:v", "libx264", "-preset", "slow", "-crf", a.crf,

@@ -103,10 +103,27 @@ if (CAPA === "logo"){
 if (CAPA === "texto"){
   caja.innerHTML =
     '<div class="bloque">' +
-      '<div class="rotulo">' + ROTULO + '</div>' +
-      '<div class="titular">' + TITULAR + '</div>' +
-      '<div class="cuenta"><div class="linea"></div><span>' + CUENTA + '</span></div>' +
+      '<div class="rotulo"></div>' +
+      '<div class="titular"></div>' +
+      '<div class="cuenta"><div class="linea"></div><span></span></div>' +
     '</div>';
+  caja.querySelector(".rotulo").textContent = ROTULO;
+  caja.querySelector(".cuenta span").textContent = CUENTA;
+
+  // El titular acepta saltos de línea puestos a mano, separando con "|". El
+  // reparto automático a veces deja una palabra sola en la última línea, y en
+  // un titular de tres líneas eso se nota: con el separador Mia decide dónde
+  // corta cada una. Si una línea forzada no cabe a lo ancho, el navegador la
+  // parte igual y el autofit de más abajo achica el cuerpo, así que no hay
+  // forma de que el bloque se desborde.
+  //
+  // Se arma con nodos de texto y no con innerHTML: así un titular con "<" o
+  // "&" entra como texto en vez de romper la plantilla.
+  const tt = caja.querySelector(".titular");
+  TITULAR.split("|").forEach(function(parte, i){
+    if (i) tt.appendChild(document.createElement("br"));
+    tt.appendChild(document.createTextNode(parte.trim()));
+  });
 }
 
 (async function(){

@@ -45,7 +45,17 @@ def sondear(video):
     v = next((x for x in d["streams"] if x["codec_type"] == "video"), None)
     if not v:
         sys.exit("ese archivo no trae pista de video")
-    hay_audio = any(x["codec_type"] == "audio" for x in d["streams"])
+    # Cuál pista de audio usar. Los .MOV del iPhone traen la normal y además una
+    # de audio espacial de 4 canales con códec desconocido, y **el orden cambia
+    # de archivo en archivo**: en uno la buena venía primera y en otro segunda,
+    # así que quedarse con la primera deja el video mudo la mitad de las veces.
+    # Se elige por códec: la primera que ffmpeg sepa decodificar.
+    audios = [x for x in d["streams"] if x["codec_type"] == "audio"]
+    pista = None
+    for i, x in enumerate(audios):
+        if (x.get("codec_name") or "unknown") != "unknown":
+            pista = i
+            break
     # Un video grabado en vertical con el teléfono suele venir tumbado con una
     # rotación en los metadatos: lo que importa es cómo se ve, no cómo se guardó.
     rot = 0
@@ -55,7 +65,7 @@ def sondear(video):
     w, h = int(v["width"]), int(v["height"])
     if rot == 90:
         w, h = h, w
-    return w, h, float(d["format"]["duration"]), hay_audio
+    return w, h, float(d["format"]["duration"]), pista
 
 
 def tiempos(dur):
@@ -124,7 +134,7 @@ def main():
         if not os.path.exists(f):
             sys.exit("falta " + f)
 
-    w, h, dur, hay_audio = sondear(a.entrada)
+    w, h, dur, pista = sondear(a.entrada)
     # El recorte se aplica antes de calcular los tiempos, para que la animación
     # de salida caiga dentro del trozo que queda y no del video entero.
     if a.hasta and a.hasta < dur:
@@ -132,7 +142,8 @@ def main():
     esc = max(ANCHO / w, ALTO / h) * a.zoom
     aw, ah = w * esc, h * esc
     x, y = (aw - ANCHO) * a.posx / 100, (ah - ALTO) * a.pos / 100
-    print("entrada: %dx%d, %.1f s, audio: %s" % (w, h, dur, "sí" if hay_audio else "no"))
+    print("entrada: %dx%d, %.1f s, audio: %s" %
+          (w, h, dur, ("pista %d" % pista) if pista is not None else "no"))
 
     carpeta = tempfile.mkdtemp(prefix="blink-historia-")
     try:
@@ -161,11 +172,9 @@ def main():
         for capa in ("velo", "logo", "texto"):
             cmd += ["-loop", "1", "-t", "%.3f" % (dur + 1), "-i", c[capa]]
         cmd += ["-filter_complex", filtro, "-map", "[out]"]
-        if hay_audio and not a.sin_audio:
-            # 0:a:0 y no 0:a: los .MOV del iPhone traen además una pista de audio
-            # espacial de 4 canales con códec desconocido, y mapear todas mete esa
-            # segunda pista en el archivo final.
-            cmd += ["-map", "0:a:0", "-c:a", "aac", "-b:a", "192k", "-ar", "48000"]
+        if pista is not None and not a.sin_audio:
+            cmd += ["-map", "0:a:%d" % pista,
+                    "-c:a", "aac", "-b:a", "192k", "-ar", "48000"]
         else:
             cmd += ["-an"]
         cmd += ["-c:v", "libx264", "-preset", "slow", "-crf", a.crf,
@@ -175,8 +184,9 @@ def main():
     finally:
         shutil.rmtree(carpeta, ignore_errors=True)
 
-    w2, h2, dur2, audio2 = sondear(a.salida)
-    print("salida:  %dx%d, %.1f s, audio: %s" % (w2, h2, dur2, "sí" if audio2 else "no"))
+    w2, h2, dur2, pista2 = sondear(a.salida)
+    print("salida:  %dx%d, %.1f s, audio: %s" %
+          (w2, h2, dur2, "sí" if pista2 is not None else "no"))
     print("listo:", a.salida)
 
 
